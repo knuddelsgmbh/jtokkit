@@ -8,6 +8,7 @@ import com.knuddels.jtokkit.api.EncodingResult;
 import com.knuddels.jtokkit.api.GptBytePairEncodingParams;
 import com.knuddels.jtokkit.api.IntArrayList;
 
+import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -79,9 +80,13 @@ class GptBytePairEncoding implements Encoding {
                 for (int i = 0; i < size; i++) {
                     tokens.add(out.get(i));
                 }
-                String decoded = decode(tokens);
+                byte[] bytes = decodeBytes(tokens);
+                String decoded = new String(bytes, UTF_8);
                 if (text.startsWith(decoded)) {
-                    // If decoded text is equal to the head of the original text, we can safely return the tokens
+                    // A partial UTF-8 sequence also decodes to U+FFFD and can match a literal U+FFFD in the input.
+                    if (decoded.endsWith("\uFFFD") && !Arrays.equals(bytes, decoded.getBytes(UTF_8))) {
+                        continue;
+                    }
                     return new InternalResult(tokens, -1, text.length() > decoded.length(), decoded.length() - 1);
                 }
             }
